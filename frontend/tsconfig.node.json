@@ -1,0 +1,10 @@
+{
+  "compilerOptions": {
+    "composite": true,
+    "target": "ESNext",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "isolatedModules": true
+  },
+  "include": ["eslint.config.ts", "next.config.ts", "tailwind.config.ts"]
+}

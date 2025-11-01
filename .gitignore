@@ -1,0 +1,59 @@
+# Environment variables
+.env
+.env.local
+
+# Dependencies
+node_modules/
+vendor/
+.pnpm-store/
+
+# Build outputs
+/backend/bin/
+/frontend/.next/
+/frontend/out/
+dist/
+build/
+
+# Logs
+*.log
+logs/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDE
+.idea/
+*.swp
+*.swo
+*~
+
+# Database
+*.db
+*.sqlite
+
+# Go
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+go.work
+go.work.sum
+
+# Ent generated files (comment out if you want to commit generated code)
+# backend/ent/migrate/
+# backend/ent/*.go
+# !backend/ent/schema/
+
+# Docker
+compose.override.yaml
+docker-compose.override.yml
+
+# Temporary files
+tmp/
+
+# Cursor
+.cursor/mcp.json

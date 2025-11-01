@@ -1,0 +1,103 @@
+services:
+  postgres:
+    build:
+      context: ./docker/postgres
+      dockerfile: Dockerfile
+    container_name: chat-app-postgres
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-chatapp}
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+    ports:
+      - "${DB_HOST_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  api:
+    build:
+      context: ./backend
+      dockerfile: ./cmd/api/Dockerfile
+      target: dev
+    container_name: chat-app-api
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-chatapp}?sslmode=disable
+      GEMINI_API_KEY: ${GEMINI_API_KEY}
+    ports:
+      - "${API_HOST_PORT:-8080}:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    develop:
+      watch:
+        - action: sync
+          path: ./backend
+          target: /app
+
+  mcp:
+    build:
+      context: ./backend
+      dockerfile: ./cmd/api/Dockerfile
+      target: dev
+    container_name: chat-app-mcp
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-chatapp}?sslmode=disable
+      GEMINI_API_KEY: ${GEMINI_API_KEY}
+    ports:
+      - "${MCP_HOST_PORT:-8080}:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    command: mcp
+    develop:
+      watch:
+        - action: sync
+          path: ./backend
+          target: /app
+
+  migrate:
+    build:
+      context: ./backend
+      dockerfile: ./cmd/api/Dockerfile
+      target: dev
+    container_name: chat-app-migrate
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-chatapp}?sslmode=disable
+    depends_on:
+      postgres:
+        condition: service_healthy
+    command: migrate
+    profiles:
+      - task
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      target: dev
+    container_name: chat-app-frontend
+    environment:
+      # Docker Compose内ではサービス名（api）をドメインとして使用
+      NEXT_PUBLIC_API_URL: http://api:8080
+      NODE_ENV: development
+    ports:
+      - "${FRONTEND_HOST_PORT:-3000}:3000"
+    depends_on:
+      - api
+    develop:
+      watch:
+        - action: sync
+          path: ./frontend
+          target: /app
+          ignore:
+            - node_modules/
+            - .next/
+        - action: rebuild
+          path: ./frontend/package.json
+
+volumes:
+  postgres_data:
